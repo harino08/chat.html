@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>簡単チャット</title>
+</head>
+<body>
+
+<!-- チャット欄 -->
+<div id="chat-box" style="
+  background:#fff;
+  border-radius:8px;
+  padding:10px;
+  width:100%;
+  height:200px;
+  overflow-y:scroll;
+  font-size:14px;
+  color:#000;
+"></div>
+
+<!-- 入力フォーム -->
+<div id="input-area" style="margin-top:8px;">
+  <input id="messageInput" type="text" placeholder="コメントを入力"
+    style="padding:8px; width:80%; border:1px solid #ddd; border-radius:6px;">
+  <button id="sendBtn" style="
+    padding:8px 5px; border:none; background:#119900; color:#fff; border-radius:6px;
+  ">送信</button>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<script>
+// Firebase 設定
+const firebaseConfig = {
+  databaseURL: "https://chat-test-project-c9bce-default-rtdb.firebaseio.com/"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// 初回アクセスで自動番号割り振り
+let userNo = localStorage.getItem("userNo");
+if(!userNo){
+  const randNum = Math.floor(Math.random()*100)+1;
+  userNo = "No." + randNum;
+  localStorage.setItem("userNo", userNo);
+}
+
+// ページを開いた時点から流れるサクラコメント
+const sakuraComments = [
+  {text: "こんにちは！", delay: 1000},
+  {text: "ワクワクしますね！", delay: 3000},
+  {text: "勉強になります！", delay: 5000},
+  {text: "参考になります！", delay: 7000}
+];
+
+sakuraComments.forEach(c => {
+  setTimeout(() => addMessage("No.9", c.text), c.delay);
+});
+
+// Firebase からのメッセージ受信（視聴者コメント用）
+db.ref("messages").on("child_added", snapshot => {
+  const msg = snapshot.val();
+  addMessage(msg.name, msg.text);
+});
+
+// 送信ボタン
+document.getElementById("sendBtn").addEventListener("click", function(){
+  const text = document.getElementById("messageInput").value;
+  if(!text) return;
+  db.ref("messages").push({
+    name: userNo,
+    text: text,
+    timestamp: Date.now()
+  });
+  document.getElementById("messageInput").value = "";
+});
+
+// チャット欄に追加
+function addMessage(name, text){
+  const chatBox = document.getElementById("chat-box");
+  const div = document.createElement("div");
+  div.innerHTML = `<b>${name}</b>：${text}`;
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+</script>
+
+</body>
+</html>
